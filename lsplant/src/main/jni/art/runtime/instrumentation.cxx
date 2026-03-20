@@ -23,7 +23,7 @@ export class Instrumentation {
 
     inline static auto UpdateMethodsCodeToInterpreterEntryPoint_ =
         "_ZN3art15instrumentation15Instrumentation40UpdateMethodsCodeToInterpreterEntryPointEPNS_9ArtMethodE"_sym.hook->*[]
-        <MemBackup auto backup>
+        <Backup auto backup>
         (Instrumentation *thiz, ArtMethod *art_method) static -> void {
             if (IsDeoptimized(art_method)) {
                 LOGV("skip update entrypoint on deoptimized method %s",
@@ -35,7 +35,7 @@ export class Instrumentation {
 
     inline static auto InitializeMethodsCode_ =
         "_ZN3art15instrumentation15Instrumentation21InitializeMethodsCodeEPNS_9ArtMethodEPKv"_sym.hook->*[]
-         <MemBackup auto backup>
+         <Backup auto backup>
          (Instrumentation *thiz, ArtMethod *art_method, const void *quick_code) static -> void {
             if (IsDeoptimized(art_method)) {
                 LOGV("skip update entrypoint on deoptimized method %s",
@@ -47,7 +47,7 @@ export class Instrumentation {
 
     inline static auto ReinitializeMethodsCode_ =
         "_ZN3art15instrumentation15Instrumentation23ReinitializeMethodsCodeEPNS_9ArtMethodE"_sym.hook->*[]
-         <MemBackup auto backup>
+         <Backup auto backup>
          (Instrumentation *thiz, ArtMethod *art_method) static -> void {
             if (IsDeoptimized(art_method)) {
                 LOGV("skip update entrypoint on deoptimized method %s",

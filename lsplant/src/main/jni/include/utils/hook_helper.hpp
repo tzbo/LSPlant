@@ -3,6 +3,7 @@
 #include <android/log.h>
 
 #include <concepts>
+#include <functional>
 
 #include "lsplant.hpp"
 #include "type_traits.hpp"
@@ -179,6 +180,20 @@ concept Backup = std::is_function_v<std::remove_pointer_t<F>>;
 
 template<typename F>
 concept MemBackup = std::is_member_function_pointer_v<std::remove_pointer_t<F>> || Backup<F>;
+
+template<typename>
+struct MemberFunctionToFunction;
+
+template<class This, typename Ret, typename... Args>
+struct MemberFunctionToFunction<Ret(This::*)(Args...)> {
+    using type = Ret(This *, Args...);
+};
+
+template<typename T>
+using MemberFunctionToFunctionT = typename MemberFunctionToFunction<T>::type;
+
+template<typename T>
+concept StaticHookSignature = FuncType<T>;
 
 template<FixedString S>
 struct Symbol {
