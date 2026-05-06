@@ -495,7 +495,7 @@ void *GenerateTrampolineFor(art::ArtMethod *hook) {
                 continue;
             }
             address = reinterpret_cast<uintptr_t>(mmap(nullptr, kPageSize,
-                                                       PROT_READ | PROT_WRITE | PROT_EXEC,
+                                                       PROT_READ | PROT_WRITE,
                                                        MAP_ANONYMOUS | MAP_PRIVATE, -1, 0));
             if (address == reinterpret_cast<uintptr_t>(MAP_FAILED)) {
                 PLOGE("mmap trampoline");
@@ -516,11 +516,14 @@ void *GenerateTrampolineFor(art::ArtMethod *hook) {
         break;
     }
     auto *address_ptr = reinterpret_cast<char *>(address);
+    uintptr_t page_addr = address & ~(kPageSize - 1);
+    mprotect(reinterpret_cast<void *>(page_addr), kPageSize, PROT_READ | PROT_WRITE);
     std::memcpy(address_ptr, trampoline.data(), trampoline.size());
 
     *reinterpret_cast<art::ArtMethod **>(address_ptr + art_method_offset) = hook;
 
     __builtin___clear_cache(address_ptr, reinterpret_cast<char *>(address + trampoline.size()));
+    mprotect(reinterpret_cast<void *>(page_addr), kPageSize, PROT_READ | PROT_EXEC);
 
     return address_ptr;
 }
