@@ -308,6 +308,7 @@ public:
             handler(ShouldUseInterpreterEntrypoint_);
         }
 
+        bool fixup_static_trampolines_hooked;
         if constexpr (is_arch_v<Arch::kX86>) {
             if (handler(FixupStaticTrampolinesWithThread_)) [[likely]] {
                 extern void (*fixup_static_trampolines)(
@@ -323,13 +324,17 @@ public:
                     RestoreBackup(nullptr, Thread::Current());
                 };
 #pragma clang diagnostic pop
+                fixup_static_trampolines_hooked = true;
             } else {
-                handler(FixupStaticTrampolines_, FixupStaticTrampolinesRaw_);
+                fixup_static_trampolines_hooked =
+                    handler(FixupStaticTrampolines_, FixupStaticTrampolinesRaw_);
             }
         } else {
-            handler(FixupStaticTrampolinesWithThread_, FixupStaticTrampolines_,
-                    FixupStaticTrampolinesRaw_);
+            fixup_static_trampolines_hooked =
+                handler(FixupStaticTrampolinesWithThread_, FixupStaticTrampolines_,
+                        FixupStaticTrampolinesRaw_);
         }
+        if (!fixup_static_trampolines_hooked) LOGD("method FixupStaticTrampolines is inlined");
 
         if (!handler(RegisterNativeClassLinker_, RegisterNative_, RegisterNativeFast_,
                           RegisterNativeThread_) ||
@@ -341,7 +346,11 @@ public:
         if (sdk_int >= kSdkR) {
             if constexpr (!is_arch_v<Arch::kX86, Arch::kAmd64>) {
                 // fixup static trampoline may have been inlined
-                handler(AdjustThreadVisibilityCounter_, MarkVisiblyInitialized_);
+                if (!handler(AdjustThreadVisibilityCounter_, MarkVisiblyInitialized_) &&
+                    !fixup_static_trampolines_hooked) {
+                    // should hook MarkVisiblyInitialized if FixupStaticTrampolines is inlined
+                    LOGW("MarkVisiblyInitialized not hooked");
+                }
             }
         }
 
