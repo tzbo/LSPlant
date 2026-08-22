@@ -29,7 +29,7 @@ export class JitCodeCache {
 
     inline static auto GarbageCollectCache_ =
             "_ZN3art3jit12JitCodeCache19GarbageCollectCacheEPNS_6ThreadE"_sym.hook->*[]
-        <Backup auto backup>
+        <MemBackup auto backup>
         (JitCodeCache *thiz, Thread *self) static -> void {
             MoveObsoleteMethods(thiz);
             backup(thiz, self);
@@ -37,7 +37,7 @@ export class JitCodeCache {
 
     inline static auto DoCollection_ =
             "_ZN3art3jit12JitCodeCache12DoCollectionEPNS_6ThreadE"_sym.hook->*[]
-        <Backup auto backup>
+        <MemBackup auto backup>
         (JitCodeCache *thiz, Thread *self) static -> void {
             MoveObsoleteMethods(thiz);
             backup(thiz, self);

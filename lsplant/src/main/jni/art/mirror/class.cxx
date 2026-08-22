@@ -88,7 +88,7 @@ private:
 
     inline static auto ClassSetStatus_ =
         "_ZN3art6mirror5Class9SetStatusENS1_6StatusEPNS_6ThreadE"_sym.hook->*[]
-        <Backup auto backup>
+        <MemBackup auto backup>
         (Class *thiz, int new_status, Thread *self) static -> void {
             if (new_status == static_cast<int>(initialized_status)) {
                 BackupClassMethods(GetClassDef_(thiz), self);
