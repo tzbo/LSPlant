@@ -876,6 +876,13 @@ using ::lsplant::IsHooked;
 
     JNI_SetStaticObjectField(env, built_class, hooker_field, hooker_object);
 
+    if (auto hooker_class = JNI_GetObjectClass(env, hooker_object)) {
+        if (jfieldID backup_field = JNI_GetFieldID(env, hooker_class, "backup",
+                                                   "Ljava/lang/reflect/Method;")) {
+            JNI_SetObjectField(env, hooker_object, backup_field, reflected_backup.get());
+        }
+    }
+
     if (DoHook(target, hook, backup)) {
         std::apply(
             [backup_method, target_method_id = env->FromReflectedMethod(target_method)](auto... v) {
