@@ -1,5 +1,23 @@
 module;
 
+#include <array>
+#include <atomic>
+#include <bit>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <list>
+#include <memory>
+#include <mutex>
+#include <shared_mutex>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
 #include <jni.h>
 #include <parallel_hashmap/phmap.h>
 #include <sys/system_properties.h>
@@ -8,7 +26,6 @@ module;
 
 export module lsplant:common;
 
-import std;
 export import jni_helper;
 export import hook_helper;
 export import type_traits;

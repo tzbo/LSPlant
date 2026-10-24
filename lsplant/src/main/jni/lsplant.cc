@@ -1,5 +1,23 @@
 module;
 
+#include <array>
+#include <atomic>
+#include <bit>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <list>
+#include <memory>
+#include <mutex>
+#include <shared_mutex>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
 #include "lsplant.hpp"
 
 #include <fcntl.h>
@@ -16,8 +34,6 @@ module;
 #include "logging.hpp"
 
 module lsplant;
-
-import std;
 
 import dex_builder;
 

@@ -1,10 +1,26 @@
 module;
 
+#include <array>
+#include <atomic>
+#include <bit>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <list>
+#include <memory>
+#include <mutex>
+#include <shared_mutex>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
 #include "logging.hpp"
 
 export module lsplant:dex_file;
-
-import std;
 
 import :common;
 import hook_helper;
