@@ -360,6 +360,13 @@ bool InitNative(JNIEnv *env, const HookHandler &handler) {
     return true;
 }
 
+std::string GetUniqueName(const std::string &existing_name, const std::string_view &name) {
+    if (existing_name == name) [[unlikely]] {
+        return existing_name + "_";
+    }
+    return std::string{name};
+}
+
 std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject class_loader,
                                                             std::string_view shorty, bool is_static,
                                                             std::string_view method_name,
@@ -395,9 +402,8 @@ std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject
                              .access_flags(dex::kAccStatic)
                              .Encode();
 
-    auto hook_builder{cbuilder.CreateMethod(
-        generated_method_name == "{target}"sv ? method_name.data() : generated_method_name,
-        Prototype{return_type, parameter_types})};
+    auto hook_method_name = generated_method_name == "{target}" ? std::string{method_name} : generated_method_name;
+    auto hook_builder{cbuilder.CreateMethod(hook_method_name, Prototype{return_type, parameter_types})};
     // allocate tmp first because of wide
     auto tmp{hook_builder.AllocRegister()};
     hook_builder.BuildConst(tmp, static_cast<int>(parameter_types.size()));
@@ -433,7 +439,7 @@ std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject
     }
     auto *hook_method = hook_builder.Encode();
 
-    auto backup_builder{cbuilder.CreateMethod("handleMessage", Prototype{return_type, parameter_types})};
+    auto backup_builder{cbuilder.CreateMethod(GetUniqueName(hook_method_name, "handleMessage"), Prototype{return_type, parameter_types})};
     if (return_type == TypeDescriptor::Void) {
         backup_builder.BuildReturn();
     } else if (return_type.is_wide()) {
@@ -574,7 +580,7 @@ std::pair<void *, void *> CreateDualMapping(int fd) {
     auto *writable_memory = mmap(reserved + kPageSize, kPageSize, PROT_READ | PROT_WRITE,
                                  MAP_SHARED | MAP_FIXED, fd, 0);
     if (executable_memory == MAP_FAILED || writable_memory == MAP_FAILED) [[unlikely]] {
-        PLOGE("mmap dual mapping");
+        LOGD("Failed to mmap dual mapping: %m");
         munmap(reserved, reserved_size);
         return {};
     }
@@ -916,9 +922,9 @@ using ::lsplant::IsHooked;
 
     if (DoHook(target, hook, backup)) {
         std::apply(
-            [backup_method, target_method_id = env->FromReflectedMethod(target_method)](auto... v) {
+            [backup, target_method_id = env->FromReflectedMethod(target_method)](auto... v) {
                 ((*v == target_method_id &&
-                  (LOGD("Propagate internal used method because of hook"), *v = backup_method)) ||
+                  (LOGD("Propagate internal used method because of hook"), *v = reinterpret_cast<jmethodID>(backup))) ||
                  ...);
             },
             kInternalMethods);
@@ -960,15 +966,14 @@ using ::lsplant::IsHooked;
     });
     // Encode before the backup is unregistered: with opaque JNI ids (java-debuggable runtime)
     // this call goes through JniIdManager::EncodeGenericId, which relies on IsBackup().
-    auto *backup_method = env->FromReflectedMethod(reflected_backup);
     // FIXME: not atomic, but should be fine
     hooked_methods_.erase(backup);
     proxied_backup_methods_.erase(backup);
     env->DeleteGlobalRef(reflected_backup);
     if (DoUnHook(target, backup)) {
         std::apply(
-            [backup_method, target_method_id = env->FromReflectedMethod(target_method)](auto... v) {
-                ((*v == backup_method && (LOGD("Propagate internal used method because of unhook"),
+            [backup, target_method_id = env->FromReflectedMethod(target_method)](auto... v) {
+                ((*v == reinterpret_cast<jmethodID>(backup) && (LOGD("Propagate internal used method because of unhook"),
                                           *v = target_method_id)) ||
                  ...);
             },
